@@ -1,0 +1,37 @@
+NETGOOD MULTI SERVICE — NOVA BASE PARA CATÁLOGO VAZIO
+
+ESTRUTURA
+- index.html: site público, sem painel nem formulário de administração.
+- admin/index.html: formulário de login vazio.
+- admin/app.html: painel de gestão; servido pelo Worker apenas após validação da sessão e do UID.
+- worker.js: valida o token no Supabase Auth e protege a rota /admin/app.
+- supabase_setup.sql: cria as tabelas, activa RLS e protege o Storage.
+- wrangler.toml: configuração inicial de Cloudflare Workers com Static Assets.
+- _headers: cabeçalhos recomendados; o Worker também os aplica.
+
+ANTES DE PUBLICAR — OBRIGATÓRIO
+1. No Supabase, cria a conta de administrador em Authentication > Users. Desactiva o registo público.
+2. Copia o UUID do utilizador administrador.
+3. Em supabase_setup.sql, substitui todas as ocorrências de ADMIN_UUID_AQUI pelo UUID real. Executa o SQL no SQL Editor.
+4. No Cloudflare, configura os valores de ambiente:
+   - SUPABASE_URL = https://ykrhgwhpqkjyofigenuy.supabase.co
+   - SUPABASE_ANON_KEY = a chave pública anon/publishable do projecto (pode estar no browser).
+   - ADMIN_UID = UUID real do administrador.
+   SUPABASE_ANON_KEY e ADMIN_UID podem ser variáveis do Worker; nunca coloques service_role no cliente.
+5. Publica a pasta como Cloudflare Worker com Static Assets e confirma que run_worker_first está activo.
+6. Cria uma regra de Rate Limiting no Cloudflare para POST /auth/v1/token e /admin/ (ajusta ao teu plano; o rate limit não é substituído por JavaScript no browser).
+7. Testa numa janela anónima e noutro aparelho:
+   - /admin/ apresenta campos vazios;
+   - /admin/app e /admin/app.html não servem o painel sem token válido;
+   - um utilizador autenticado com UID diferente recebe 403;
+   - sem sessão, INSERT/UPDATE/DELETE no Supabase são recusados;
+   - o administrador consegue criar, editar, apagar e enviar fotografias.
+8. Confirma os pacotes de megas e contactos antes de anunciar.
+
+IMPORTANTE
+- Não está incluída qualquer chave service_role.
+- A chave pública do Supabase já existente no site é uma chave publicável; mantém-na apenas se pertencer ao projecto correcto.
+- O site público e o painel usam o mesmo projecto Supabase.
+- O catálogo começa vazio de propósito: adiciona novamente os produtos pelo painel.
+- Os pacotes de megas existentes no HTML continuam como conteúdo de reserva até adicionares pacotes à tabela mega_packages.
+- Este pacote não foi publicado nem testado no teu projecto Cloudflare/Supabase. Não o consideres seguro/online até completares os passos acima.

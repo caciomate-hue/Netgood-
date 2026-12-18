@@ -1,0 +1,12 @@
+name = "netgood-multi-service"
+main = "worker.js"
+compatibility_date = "2026-12-18"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[vars]
+SUPABASE_URL = "https://ykrhgwhpqkjyofigenuy.supabase.co"
+# Configurar SUPABASE_ANON_KEY e ADMIN_UID no painel Cloudflare.

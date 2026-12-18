@@ -1,0 +1,13 @@
+CONFIGURAÇÃO CLOUDFLARE — NETGOOD
+1. Criar Worker e ligar Static Assets apontando para a pasta public/.
+2. Manter run_worker_first = true para o Worker interceptar /admin/*.
+3. Definir variáveis do Worker:
+   SUPABASE_URL = https://ykrhgwhpqkjyofigenuy.supabase.co
+   SUPABASE_ANON_KEY = chave publishable/anon do projecto Supabase
+   ADMIN_UID = UUID do utilizador administrador
+4. Criar regra WAF Rate Limiting para o endpoint Supabase Auth:
+   URI path contém /auth/v1/token
+   Método POST
+   Exemplo inicial: limitar tentativas por IP numa janela curta e bloquear temporariamente após exceder.
+   Ajustar limite e duração conforme o painel/plano Cloudflare; não há valor universal.
+5. Publicar e validar as rotas /, /admin/, /admin/app e /admin/app.html.

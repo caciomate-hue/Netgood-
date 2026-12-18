@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-MZ"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><title>NetGood | Acesso reservado</title>
+<meta http-equiv="Cache-Control" content="no-store">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07172d;color:#fff;font:16px Arial,sans-serif;padding:22px}
+main{width:min(100%,440px);padding:32px;border:1px solid #29496c;border-radius:18px;background:#0c2340;box-shadow:0 20px 70px #0008}
+.brand{font-size:25px;font-weight:900;letter-spacing:1px}.brand span{color:#e21e2b}p{color:#b8c9dc;line-height:1.5}
+label{display:block;margin:18px 0 7px;font-weight:700}input,button{width:100%;padding:14px;border-radius:9px;font:inherit}
+input{background:#06162a;color:#fff;border:1px solid #426184}button{margin-top:22px;border:0;background:#d71920;color:white;font-weight:800;cursor:pointer}
+#msg{min-height:24px;color:#ffb6b6;font-size:14px}
+</style></head><body><main>
+<div class="brand">NET<span>GOOD</span></div><p>Área reservada à administração. Inicia sessão com a conta de administrador.</p>
+<form id="login" autocomplete="on">
+<label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+<label for="password">Palavra-passe</label><input id="password" type="password" autocomplete="current-password" required>
+<button id="submit" type="submit">Entrar</button><p id="msg" role="status"></p>
+</form></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const URL='https://ykrhgwhpqkjyofigenuy.supabase.co';
+const ANON='sb_publishable_a649LBqyUY2jkEY6U6fpDA_LYfNcGe7';
+const sb=supabase.createClient(URL,ANON);
+document.getElementById('login').addEventListener('submit',async e=>{
+ e.preventDefault();const msg=document.getElementById('msg'),btn=document.getElementById('submit');
+ btn.disabled=true;msg.textContent='A validar acesso…';
+ const {data,error}=await sb.auth.signInWithPassword({email:document.getElementById('email').value.trim(),password:document.getElementById('password').value});
+ if(error){msg.textContent='Não foi possível iniciar sessão. Confirma os dados.';btn.disabled=false;return;}
+ const response=await fetch('/admin/app',{headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'});
+ if(!response.ok){await sb.auth.signOut();msg.textContent='Acesso recusado. Confirma a configuração do administrador.';btn.disabled=false;return;}
+ document.open();document.write(await response.text());document.close();
+});
+</script></body></html>

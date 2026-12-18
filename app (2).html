@@ -1,0 +1,51 @@
+<!doctype html><html lang="pt-MZ"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta http-equiv="Cache-Control" content="no-store"><title>NetGood | Painel</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07172d;color:#f4f8ff;font:15px Arial,sans-serif;padding:20px}.wrap{max-width:1120px;margin:auto}
+header,.panel{background:#0c2340;border:1px solid #29496c;border-radius:14px;padding:20px;margin-bottom:18px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-size:22px;font-weight:900}.brand span{color:#e21e2b}
+button,select,input,textarea{font:inherit;padding:11px;border-radius:8px;border:1px solid #426184;background:#06162a;color:#fff;width:100%}
+button{background:#d71920;border:0;font-weight:800;cursor:pointer}.secondary{background:#284867}.danger{background:#9e1c26}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.field label{display:block;margin:12px 0 6px;color:#c7d8e9;font-weight:bold}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tabs button{width:auto;background:#284867}.tabs button.active{background:#d71920}
+table{width:100%;border-collapse:collapse;margin-top:14px}td,th{text-align:left;padding:10px;border-bottom:1px solid #29496c;vertical-align:top}small,.muted{color:#a9bfd5}.actions{display:flex;gap:6px}.actions button{width:auto;padding:8px 10px}
+#status{min-height:24px;color:#ffd37b}.hidden{display:none!important}
+</style></head><body><div class="wrap">
+<header><div><div class="brand">NET<span>GOOD</span> · ADMIN</div><small id="user"></small></div><button class="secondary" id="logout" style="width:auto">Terminar sessão</button></header>
+<section class="panel"><h2>Gestão de conteúdos</h2><p class="muted">As alterações são guardadas no Supabase e ficam disponíveis no site público.</p>
+<div class="tabs"><button class="active" data-table="store_products">NetGood Store</button><button data-table="delivery_products">Immediate Deliveries</button><button data-table="mega_packages">Pacotes de megas</button></div>
+<div class="grid">
+<div class="field"><label>Nome</label><input id="nome" placeholder="Nome do produto/pacote"></div>
+<div class="field"><label>Categoria</label><input id="categoria" list="cats" placeholder="Ex.: Acessórios, Consolas"><datalist id="cats"><option>Acessórios</option><option>Consolas</option><option>Cozinha</option><option>Bolos</option><option>Computadores</option><option>Telemóveis</option><option>Diário (24h)</option><option>Semanal (7d)</option><option>Mensal (30d)</option><option>Renovável (7d)</option><option>Diamante</option></datalist></div>
+<div class="field"><label>Preço (MT)</label><input id="preco" type="number" min="0" step="0.01" placeholder="Ex.: 1500"></div>
+<div class="field"><label>Fotografia</label><input id="foto" type="file" accept="image/*"><small>Imagem enviada para o bucket público fotos.</small></div>
+<div class="field"><label>Disponibilidade</label><select id="ativo"><option value="true">Disponível / Em stock</option><option value="false">Indisponível</option></select></div>
+<div class="field"><label>Destaque (pacotes)</label><select id="destaque"><option value="false">Não</option><option value="true">Sim</option></select></div>
+</div>
+<div class="field"><label>Descrição</label><textarea id="descricao" rows="3" placeholder="Detalhes, quantidade por fardo, condições…"></textarea></div>
+<div class="grid"><button id="save">Guardar</button><button class="secondary" id="clear">Limpar formulário</button></div><p id="status" role="status"></p></section>
+<section class="panel"><h2>Registos existentes</h2><div style="overflow:auto"><table><thead><tr><th>Nome</th><th>Categoria</th><th>Preço</th><th>Estado</th><th>Acções</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const SB_URL='https://ykrhgwhpqkjyofigenuy.supabase.co',SB_ANON='sb_publishable_a649LBqyUY2jkEY6U6fpDA_LYfNcGe7';
+const sb=supabase.createClient(SB_URL,SB_ANON),$=id=>document.getElementById(id);
+let table='store_products',editing=null,records=[];
+const fields=['nome','categoria','preco','descricao'];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function init(){const {data,error}=await sb.auth.getUser();if(error||!data.user){location.href='/admin/';return;}$('user').textContent='Sessão autenticada';await load();}
+function clearForm(){editing=null;fields.forEach(k=>$(k).value='');$('foto').value='';$('ativo').value='true';$('destaque').value='false';$('save').textContent='Guardar';}
+async function load(){ $('status').textContent='A carregar…';const {data,error}=await sb.from(table).select('*').order('created_at',{ascending:false});if(error){$('status').textContent=error.message;return;}records=data||[];$('rows').innerHTML='';records.forEach(r=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+esc(r.nome)+'</td><td>'+esc(r.categoria)+'</td><td>'+(r.preco==null?'—':esc(r.preco)+' MT')+'</td><td>'+((r.em_stock??r.disponivel??true)?'Activo':'Inactivo')+'</td><td class="actions"><button class="secondary edit">Editar</button><button class="danger del">Apagar</button></td>';$('rows').appendChild(tr);tr.querySelector('.edit').onclick=()=>edit(r);tr.querySelector('.del').onclick=()=>remove(r);});$('status').textContent=records.length+' registo(s).';}
+function edit(r){editing=r.id;fields.forEach(k=>$(k).value=r[k]??'');$('ativo').value=String(r.em_stock??r.disponivel??true);$('destaque').value=String(!!r.destaque);$('save').textContent='Actualizar';window.scrollTo({top:0,behavior:'smooth'});}
+async function remove(r){if(!confirm('Apagar "'+r.nome+'"?'))return;const {error}=await sb.from(table).delete().eq('id',r.id);$('status').textContent=error?'Operação recusada: '+error.message:'Registo apagado.';await load();}
+$('save').onclick=async()=>{const nome=$('nome').value.trim(),categoria=$('categoria').value.trim();if(!nome||!categoria){$('status').textContent='Preenche o nome e a categoria.';return;}
+let foto_url=editing?(records.find(r=>r.id===editing)?.foto_url||null):null;
+const file=$('foto').files[0];if(file){const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),key=Date.now()+'-'+safe;const {error}=await sb.storage.from('fotos').upload(key,file,{upsert:false});if(error){$('status').textContent='Erro ao enviar imagem: '+error.message;return;}foto_url=sb.storage.from('fotos').getPublicUrl(key).data.publicUrl;}
+const row={nome,categoria,descricao:$('descricao').value.trim(),preco:$('preco').value===''?null:Number($('preco').value),foto_url};
+if(table==='mega_packages'){row.destaque=$('destaque').value==='true';row.ordem=0;}else if(table==='store_products'){row.em_stock=$('ativo').value==='true';}else{row.disponivel=$('ativo').value==='true';}
+const q=editing?sb.from(table).update(row).eq('id',editing):sb.from(table).insert(row);const {error}=await q;
+$('status').textContent=error?'Não foi possível guardar: '+error.message:'Guardado com sucesso.';if(!error){clearForm();await load();}};
+$('clear').onclick=clearForm;
+document.querySelectorAll('[data-table]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-table]').forEach(x=>x.classList.toggle('active',x===b));table=b.dataset.table;clearForm();load();});
+$('logout').onclick=async()=>{await sb.auth.signOut();location.href='/admin/';};
+init();
+</script></body></html>
